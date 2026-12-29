@@ -21,11 +21,15 @@ class Prove:
         self.dommene = {}
         self.avvisninger = {}
         self.provd = []
+        self.svar = {}
 
     def dommer(self, sha):
         return self.dommene.get(sha, {"gpt": True})
 
     def utfall(self, sha):
+        return self.svar.get(sha, Utfall.UAVKLART)
+
+    def fasit(self, sha):
         filer = git("ls-tree", "-r", "--name-only", sha).splitlines()
         innhold = {f: git("show", f"{sha}:{f}") for f in filer}
         if "henger" in innhold.values():
@@ -37,6 +41,9 @@ class Prove:
 
     def vent(self, shaer, _sekunder):
         self.provd.append(list(shaer))
+        sendt = git("ls-remote", "origin", "refs/heads/ko/*")
+        nye = [sha for sha in shaer if f"refs/heads/ko/{sha}" in sendt and sha not in self.svar]
+        self.svar |= {sha: self.fasit(sha) for sha in nye}
         return {sha: self.utfall(sha) for sha in shaer}
 
     def flytt_main(self, sha):
@@ -74,7 +81,7 @@ class Verksted:
     def kandidat(self, navn, filer, bygger="claude-opus"):
         git("checkout", "-q", "--detach", "main")
         sha = self.commit(navn, filer, f"Oppgave: {navn}\nBygger: {bygger}")
-        git("push", "-q", "origin", f"{sha}:refs/heads/kandidat/{navn}")
+        git("push", "-q", "origin", f"+{sha}:refs/heads/kandidat/{navn}")
         git("checkout", "-q", "main")
         return sha
 

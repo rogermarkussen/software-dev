@@ -27,33 +27,30 @@ class GitHub:
         kontroller = [s for s in svar["statuses"] if s["context"].startswith("kontroll/")]
         return {s["context"].split("/", 1)[1]: s["state"] == "success" for s in kontroller}
 
-    def dom(self, sha, familie, godkjent, tekst):
+    def dom(self, sha, modell, godkjent, tekst):
         status = {
             "state": "success" if godkjent else "failure",
-            "context": f"kontroll/{familie}",
+            "context": f"kontroll/{modell}",
             "description": tekst.splitlines()[0][:140],
         }
         self.api(f"/commits/{sha}/comments", inn={"body": tekst})
         self.api(f"/statuses/{sha}", inn=status)
 
     def utfall(self, sha):
-        svar = self.api(f"/commits/{sha}/check-runs?check_name={JOBB}&app_id={ACTIONS}", krev=False)
-        if not svar or not svar["check_runs"] or svar["check_runs"][0]["status"] != "completed":
-            return None
-        ende = svar["check_runs"][0]["conclusion"]
-        if ende == "success":
-            return Utfall.GRONN
-        return Utfall.ROD if ende in RODE else Utfall.UAVKLART
+        sti = f"/commits/{sha}/check-runs?check_name={JOBB}&app_id={ACTIONS}&filter=all"
+        svar = self.api(sti, krev=False) or {"check_runs": []}
+        ender = {kjoring["conclusion"] for kjoring in svar["check_runs"]}
+        if ender & RODE:
+            return Utfall.ROD
+        return Utfall.GRONN if "success" in ender else Utfall.UAVKLART
 
     def vent(self, shaer, sekunder):
         frist = time.monotonic() + sekunder
-        svar = dict.fromkeys(shaer)
         while True:
-            svar |= {sha: self.utfall(sha) for sha, u in svar.items() if u is None}
-            if None not in svar.values() or time.monotonic() > frist:
-                break
+            svar = {sha: self.utfall(sha) for sha in shaer}
+            if Utfall.UAVKLART not in svar.values() or time.monotonic() > frist:
+                return svar
             time.sleep(4)
-        return {sha: u or Utfall.UAVKLART for sha, u in svar.items()}
 
     def flytt_main(self, sha, pauser=PAUSER):
         nokkel = git("config", "--get", "ko.nokkel", krev=False)

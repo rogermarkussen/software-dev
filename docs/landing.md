@@ -15,7 +15,7 @@ flowchart LR
 
 ## Dommen
 
-En dom er en status på commiten, `kontroll/<modellfamilie>`, med teksten som kommentar samme sted. Den gjelder bare den commiten, så en endret kandidat trenger en ny. Risikonivået avgjør antallet: ingen på `lett`, én på `vanlig` og to på `kritisk`, alltid fra andre familier enn byggerens.
+En dom er en status på commiten, `kontroll/<modell>`, med teksten som kommentar samme sted. Den gjelder bare den commiten, så en endret kandidat trenger en ny. Risikonivået avgjør antallet: ingen på `lett`, én på `vanlig` og to på `kritisk`, alltid fra andre familier enn byggerens.
 
 ## Køen
 
@@ -24,9 +24,12 @@ En dom er en status på commiten, `kontroll/<modellfamilie>`, med teksten som ko
 1. Den tar høyst tre kandidater. En kandidat som endrer en kritisk sti, går alene.
 2. Den legger dem oppå hverandre på `main`, én commit per kandidat, uten arbeidskopi og uten merge-commiter.
 3. Hver commit i kjeden skyves til `ko/<sha>`, og porten kjøres på alle samtidig.
-4. Commitene fram til den første røde lander. Den røde avvises, og resten prøves på nytt oppå det som landet.
+4. Køen leser kandidatene og dommene på nytt. Er en kandidat avvist eller erstattet i mellomtiden, stopper kjeden der.
+5. Commitene fram til den første røde lander. Den røde avvises, og resten prøves på nytt oppå det som landet.
 
-En konflikt med en annen kandidat er ikke grunn til avvisning, bare en konflikt med `main`. En kandidat som ikke får svar fra porten, verken lander eller avvises, og køen stopper der. De grønne foran den lander, for de er prøvd uten den.
+Køen husker commiten den prøvde under `refs/ko/provd/` til kandidaten er landet eller avvist. Blir den avbrutt, henter den svaret for den samme commiten fra GitHub, så en rød kandidat ikke får en ny sjanse. Minnet ligger i klonen, og det gjør også nøkkelen til `main`. Køen kan derfor bare lande fra klonen der `just las` er kjørt. Har den landet ny kode for seg selv, starter den på nytt med den.
+
+En konflikt med en annen kandidat er ikke grunn til avvisning, bare en konflikt med `main`. Er fila flyttet på `main`, regnes det også som konflikt, så en endring aldri følger med inn i en mappe med strengere krav. En kandidat som ikke får svar fra porten, verken lander eller avvises, og køen stopper der. De grønne foran den lander, for de er prøvd uten den.
 
 ## Låsen
 

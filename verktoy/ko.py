@@ -1,5 +1,6 @@
 import contextlib
 import fcntl
+import os
 import sys
 import tomllib
 from dataclasses import dataclass
@@ -20,6 +21,7 @@ from verktoy.skall import (
 MAIN = "refs/ko/main"
 KANDIDATER = "refs/ko/kandidat/"
 KRAV = {"lett": 0, "vanlig": 1, "kritisk": 2}
+PROVD = "refs/ko/provd/"
 
 
 @dataclass(frozen=True)
@@ -82,7 +84,8 @@ def kontroll(kandidat, regler, dommer):
     if all(treffer(f, regler["uten_kontroll"]) for f in filene(kandidat.sha)):
         return "klar"
     bygger = familie(trailere(melding(kandidat.sha), "Bygger")[0])
-    return "klar" if len(dommer.keys() - {bygger}) >= KRAV[regler["risiko"]] else "venter"
+    andre = {familie(modell) for modell in dommer} - {bygger}
+    return "klar" if len(andre) >= KRAV[regler["risiko"]] else "venter"
 
 
 def neste_bunke(klare, regler):
@@ -96,7 +99,8 @@ def neste_bunke(klare, regler):
 
 
 def legg_pa(tipp, sha, dommere):
-    svar = kjor("git", "merge-tree", "--write-tree", f"--merge-base={sha}^", tipp, sha, krev=False)
+    valg = ("--write-tree", "-Xno-renames", f"--merge-base={sha}^")
+    svar = kjor("git", "merge-tree", *valg, tipp, sha, krev=False)
     if svar.returncode == 1:
         return None
     if svar.returncode:
@@ -109,8 +113,26 @@ def legg_pa(tipp, sha, dommere):
     return git("commit-tree", tre, "-p", tipp, inn=tekst, miljo=forfatter)
 
 
+def husk(tipp, sha, dommere):
+    ref = f"{PROVD}{sha}/{tipp}"
+    if kjent := git("rev-parse", "-q", "--verify", ref, krev=False):
+        return kjent
+    if ny := legg_pa(tipp, sha, dommere):
+        git("update-ref", ref, ny)
+    return ny
+
+
+def glem(sha):
+    for ref in git("for-each-ref", "--format=%(refname)", f"{PROVD}{sha}/").splitlines():
+        git("update-ref", "-d", ref)
+
+
 def samme_innhold(a, b):
     return git("rev-parse", f"{a}^{{tree}}") == git("rev-parse", f"{b}^{{tree}}")
+
+
+def koden():
+    return git("ls-tree", MAIN, "verktoy", "justfile")
 
 
 class Ko:
@@ -120,11 +142,22 @@ class Ko:
 
     def kjor(self):
         with self.las():
-            forrige = []
-            while klare := self.runde():
-                if klare == forrige:
-                    raise Stopp(f"Køen kommer ikke videre med {klare[0].navn}.")
-                forrige = klare
+            try:
+                return self.alle_rundene()
+            finally:
+                self.rydd()
+
+    def alle_rundene(self):
+        hent()
+        startet_med, forrige = koden(), []
+        while klare := self.runde():
+            hent()
+            if koden() != startet_med:
+                return True
+            if klare == forrige:
+                raise Stopp(f"Køen kommer ikke videre med {klare[0].navn}.")
+            forrige = klare
+        return False
 
     @contextlib.contextmanager
     def las(self):
@@ -136,13 +169,12 @@ class Ko:
             yield
 
     def runde(self):
-        hent()
         regler = oppsett()
         dommer, klare = self.sorter(regler)
         bunke = neste_bunke(klare, regler)
         kjede = self.sett_sammen(bunke, dommer)
         if kjede:
-            self.prov_og_land(kjede, regler["ko"]["vent_sekunder"])
+            self.prov_og_land(kjede, regler)
         return klare
 
     def sorter(self, regler):
@@ -166,45 +198,64 @@ class Ko:
         kjede = []
         for k in bunke:
             tipp = kjede[-1].sha if kjede else base
-            alene = legg_pa(base, k.sha, dommer[k])
+            alene = husk(base, k.sha, dommer[k])
             if alene is None:
                 self.avvis(k, "konflikt med main")
             elif samme_innhold(alene, base):
                 self.slett(k)
                 self.ut(f"FERDIG   {k.navn}: innholdet er alt på main")
-            elif (ny := legg_pa(tipp, k.sha, dommer[k])) and not samme_innhold(ny, tipp):
+            elif (ny := husk(tipp, k.sha, dommer[k])) and not samme_innhold(ny, tipp):
                 kjede.append(Ledd(k, ny))
         return kjede
 
-    def prov_og_land(self, kjede, vent):
-        grener = [f"refs/heads/ko/{ledd.sha}" for ledd in kjede]
-        par = zip(kjede, grener, strict=True)
-        git("push", "-q", "origin", *[f"{ledd.sha}:{g}" for ledd, g in par])
-        try:
-            utfall = self.tjeneste.vent([ledd.sha for ledd in kjede], vent)
-            gronne = list(takewhile(lambda ledd: utfall[ledd.sha] is Utfall.GRONN, kjede))
-            if gronne:
-                self.tjeneste.flytt_main(gronne[-1].sha)
-                for ledd in gronne:
-                    self.slett(ledd.kandidat)
-                    self.ut(f"LANDET   {ledd.kandidat.navn}: {ledd.sha[:7]}")
-        finally:
-            kjor("git", "push", "-q", "origin", *[f":{g}" for g in grener], krev=False)
-        if len(gronne) == len(kjede):
+    def prov_og_land(self, kjede, regler):
+        shaer = [ledd.sha for ledd in kjede]
+        ukjente = [sha for sha in shaer if self.tjeneste.utfall(sha) is Utfall.UAVKLART]
+        if ukjente:
+            git("push", "-q", "origin", *[f"{sha}:refs/heads/ko/{sha}" for sha in ukjente])
+        utfall = self.tjeneste.vent(shaer, regler["ko"]["vent_sekunder"])
+        hent()
+        gjelder = list(takewhile(lambda ledd: self.fortsatt_klar(ledd.kandidat, regler), kjede))
+        gronne = list(takewhile(lambda ledd: utfall[ledd.sha] is Utfall.GRONN, gjelder))
+        if gronne:
+            self.tjeneste.flytt_main(gronne[-1].sha)
+        for ledd in gronne:
+            self.slett(ledd.kandidat)
+            self.ut(f"LANDET   {ledd.kandidat.navn}: {ledd.sha[:7]}")
+        if gronne == gjelder:
             return
-        stoppet = kjede[len(gronne)]
+        stoppet = gjelder[len(gronne)]
         if utfall[stoppet.sha] is Utfall.UAVKLART:
-            raise Stopp(f"Porten ga ikke svar for {stoppet.kandidat.navn}. Ingenting er avvist.")
+            raise Stopp(f"Porten ga ikke svar for {stoppet.kandidat.navn}. Den er ikke avvist.")
         self.avvis(stoppet.kandidat, f"porten er rød på {stoppet.sha[:7]}", stoppet.sha)
+
+    def fortsatt_klar(self, k, regler):
+        return k in kandidater() and kontroll(k, regler, self.tjeneste.dommer(k.sha)) == "klar"
+
+    def rydd(self):
+        svar = kjor("git", "ls-remote", "origin", "refs/heads/ko/*", krev=False)
+        par = [linje.split("\t") for linje in svar.stdout.splitlines()]
+        for sha, ref in (p for p in par if p[1] == f"refs/heads/ko/{p[0]}"):
+            kjor(
+                "git",
+                "push",
+                "-q",
+                f"--force-with-lease={ref}:{sha}",
+                "origin",
+                f":{ref}",
+                krev=False,
+            )
 
     def slett(self, k):
         ref = f"refs/heads/kandidat/{k.navn}"
         las = f"--force-with-lease={ref}:{k.sha}"
         kjor("git", "push", "-q", las, "origin", f":{ref}", krev=False)
+        glem(k.sha)
 
     def avvis(self, k, grunn, provd=None):
         gammel = f"refs/heads/kandidat/{k.navn}"
         ny = f"refs/heads/avvist/{k.navn}-{k.sha[:7]}"
+        self.tjeneste.si_fra(k.sha, grunn, provd)
         git(
             "push",
             "-q",
@@ -214,13 +265,15 @@ class Ko:
             f"+{k.sha}:{ny}",
             f":{gammel}",
         )
-        self.tjeneste.si_fra(k.sha, grunn, provd)
+        glem(k.sha)
         self.ut(f"AVVIST   {k.navn}: {grunn}")
 
 
 def main():
     try:
-        Ko(GitHub()).kjor()
+        if Ko(GitHub()).kjor():
+            print("Køen har landet ny kode for seg selv og starter på nytt.")
+            sys.exit(os.EX_TEMPFAIL)
     except Stopp as stopp:
         sys.exit(str(stopp))
 

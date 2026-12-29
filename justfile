@@ -42,7 +42,9 @@ dom sha dom modell:
 [doc("Lander kandidatene som er klare, med køen slik den er på main")]
 ko:
     @git fetch -q origin main
-    @d=$(mktemp -d) && trap 'rm -r "$d"' EXIT && git archive origin/main verktoy | tar -x -C "$d" && PYTHONPATH="$d" uv run --frozen python -P -m verktoy.ko
+    @d=$(mktemp -d); trap 'rm -r "$d"' EXIT; git archive origin/main verktoy | tar -x -C "$d"; kode=0; \
+      PYTHONPATH="$d" uv run --frozen python -u -P -m verktoy.ko || kode=$?; \
+      if [ $kode = 75 ]; then just ko; else exit $kode; fi
 
 [doc("Lager nøkkelen til køen og regelsettene på GitHub")]
 las:

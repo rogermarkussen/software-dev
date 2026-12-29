@@ -1,4 +1,6 @@
 import fcntl
+from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 from conftest import Prove, nytt_verksted
@@ -92,7 +94,8 @@ def test_gronn_kandidat_foran_en_uten_svar_lander(verksted):
     [
         ({}, [], {"kandidat/a"}),
         ({"claude": True}, [], {"kandidat/a"}),
-        ({"gpt": True}, ["a"], set()),
+        ({"claude-fable": True}, [], {"kandidat/a"}),
+        ({"gpt-6.3-astra": True}, ["a"], set()),
         ({"gpt": True, "gemini": False}, [], None),
     ],
 )
@@ -124,6 +127,89 @@ def test_commiten_pa_main_sier_hvem_som_bygde_og_kontrollerte(verksted, monkeypa
     assert tekst.startswith("Byggeren\n")
     for linje in ("Oppgave: a", "Bygger: claude-opus", "Kontrollert-av: gpt", f"Kandidat: {sha}"):
         assert linje in tekst
+
+
+def test_endring_folger_ikke_en_flyttet_fil_inn_i_kritisk_kode(verksted):
+    linjer = [f"{nr}\n" for nr in range(20)]
+    verksted.commit("lag", {"docs/ny.py": "".join(linjer)})
+    git("push", "-q", "origin", "main")
+    prove = Prove()
+    prove.dommene[verksted.kandidat("a", {"docs/ny.py": "".join(["42\n", *linjer])})] = {}
+    Path("kjerne").mkdir()
+    git("mv", "docs/ny.py", "kjerne/ny.py")
+    verksted.commit("flytt", {})
+    git("push", "-q", "origin", "main")
+    kjor(prove)
+    assert verksted.main() == ["lag", "flytt"]
+    assert prove.avvisninger["a"][0] == "konflikt med main"
+
+
+def mens_porten_kjorer(monkeypatch, prove, gjor):
+    ekte, hendelser = prove.vent, [gjor]
+
+    def vent(*argumenter):
+        svar = ekte(*argumenter)
+        if hendelser:
+            hendelser.pop()()
+        return svar
+
+    monkeypatch.setattr(prove, "vent", vent)
+
+
+def test_avslag_mens_porten_kjorer_stopper_landingen(verksted, monkeypatch):
+    prove = Prove()
+    sha = verksted.kandidat("a", {"a": "ok"})
+    avslag = {"gpt": True, "gemini": False}
+    mens_porten_kjorer(monkeypatch, prove, lambda: prove.dommene.update({sha: avslag}))
+    kjor(prove)
+    assert verksted.main() == []
+    assert prove.avvisninger["a"][0] == "avvist i kontrollen"
+
+
+def test_ny_versjon_mens_porten_kjorer_erstatter_den_gamle(verksted, monkeypatch):
+    prove = Prove()
+    verksted.kandidat("a", {"a": "rød"})
+    mens_porten_kjorer(monkeypatch, prove, lambda: verksted.kandidat("a", {"a": "ny"}))
+    kjor(prove)
+    assert verksted.main() == ["a"]
+    assert git("show", "origin/main:a") == "ny"
+    assert prove.avvisninger == {}
+
+
+def test_koen_ber_om_ny_start_nar_den_har_landet_ny_kode_for_seg_selv(verksted):
+    verksted.kandidat("ny-ko", {"verktoy/ko.py": "ok"})
+    verksted.kandidat("a", {"kjerne/a": "ok"})
+    assert Ko(Prove(), print).kjor() is True
+    assert verksted.main() == ["ny-ko"]
+    assert Ko(Prove(), print).kjor() is False
+    assert verksted.main() == ["ny-ko", "a"]
+
+
+def test_avbrudd_gir_ikke_en_rod_kandidat_ny_sjanse(verksted, monkeypatch):
+    prove = Prove()
+    sha = verksted.kandidat("a", {"a": "rød"})
+    with monkeypatch.context() as m:
+        m.setattr(Ko, "avvis", Mock(side_effect=KeyboardInterrupt))
+        with pytest.raises(KeyboardInterrupt):
+            kjor(prove)
+    monkeypatch.setattr(prove, "fasit", lambda _: Utfall.GRONN)
+    monkeypatch.setenv("GIT_COMMITTER_DATE", "1900000000 +0000")
+    prove.dommene[sha] = {"gpt": True, "gemini": True}
+    kjor(prove)
+    assert verksted.main() == []
+    assert "rød" in prove.avvisninger["a"][0]
+
+
+def test_opprydding_tar_rester_etter_et_avbrudd_men_ikke_grenene_til_andre(verksted):
+    rest = git("rev-parse", "main")
+    git("push", "-q", "origin", f"{rest}:refs/heads/ko/{rest}")
+    verksted.kandidat("a", {"a": "ok"})
+    sha = verksted.kandidat("b", {"b": "rød"})
+    git("push", "-q", "origin", "main:refs/heads/ko/utkast")
+    kjor(Prove())
+    assert verksted.main() == ["a"]
+    assert verksted.grener() == {"ko/utkast", f"avvist/b-{sha[:7]}"}
+    assert git("for-each-ref", "refs/ko/provd") == ""
 
 
 def test_bare_en_ko_om_gangen(verksted):
@@ -172,14 +258,14 @@ def test_uansett_rekkefolge_er_main_gronn_og_ingen_uskyldig_avvist(antall, data)
 
         landet = verksted.main()
         commiter = git("rev-list", "origin/main").splitlines()
-        assert all(prove.utfall(c) is Utfall.GRONN for c in commiter)
+        assert all(prove.fasit(c) is Utfall.GRONN for c in commiter)
         assert git("rev-list", "--merges", "origin/main") == ""
         assert not {g for g in verksted.grener() if g.startswith(("kandidat/", "ko/"))}
         for navn, (grunn, provd) in prove.avvisninger.items():
             assert navn not in landet
             if provd:
                 assert git("rev-parse", f"{provd}^") in commiter
-                assert prove.utfall(provd) is Utfall.ROD
+                assert prove.fasit(provd) is Utfall.ROD
             else:
                 assert grunn == "konflikt med main"
                 assert legg_pa("origin/main", shaer[navn], []) is None

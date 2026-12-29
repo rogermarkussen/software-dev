@@ -61,7 +61,7 @@ def dom(args):
     tekst = sys.stdin.read().strip()
     if not tekst:
         raise Stopp("Skriv dommen på stdin. Første linje er konklusjonen.")
-    GitHub().dom(args.sha, ko.familie(args.modell), args.dom == "godkjent", tekst)
+    GitHub().dom(args.sha, args.modell.lower(), args.dom == "godkjent", tekst)
     print(f"{args.dom.upper()} {args.sha[:7]}")
 
 

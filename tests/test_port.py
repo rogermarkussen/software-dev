@@ -101,20 +101,23 @@ def test_tester_som_ikke_kjores_er_rodt(verksted, kode):
 
 
 @pytest.mark.parametrize(
-    ("ende", "utfall"),
+    ("ender", "utfall"),
     [
-        ("success", Utfall.GRONN),
-        ("failure", Utfall.ROD),
-        ("skipped", Utfall.UAVKLART),
-        ("neutral", Utfall.UAVKLART),
-        ("cancelled", Utfall.UAVKLART),
+        (["success"], Utfall.GRONN),
+        (["failure"], Utfall.ROD),
+        (["success", "failure"], Utfall.ROD),
+        (["cancelled", "success"], Utfall.GRONN),
+        (["skipped"], Utfall.UAVKLART),
+        (["neutral"], Utfall.UAVKLART),
+        (["cancelled", None], Utfall.UAVKLART),
+        ([], Utfall.UAVKLART),
     ],
 )
-def test_bare_success_er_gront(monkeypatch, ende, utfall):
+def test_bare_success_er_gront(monkeypatch, ender, utfall):
     hub = object.__new__(GitHub)
-    svar = {"check_runs": [{"status": "completed", "conclusion": ende}]}
+    svar = {"check_runs": [{"conclusion": ende} for ende in ender]}
     monkeypatch.setattr(GitHub, "api", lambda *_a, **_k: svar)
-    assert hub.vent(["a"], 5) == {"a": utfall}
+    assert hub.vent(["a"], 0) == {"a": utfall}
 
 
 @pytest.mark.parametrize(("pauser", "landet"), [((0, 0), True), ((0,), False)])
