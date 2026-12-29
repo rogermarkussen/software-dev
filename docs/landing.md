@@ -37,6 +37,13 @@ En konflikt med en annen kandidat er ikke grunn til avvisning, bare en konflikt 
 
 Nøkkelen ligger utenfor repoet, under `~/.config/ko/`. `just las-prov` prøver å komme forbi begge.
 
+Prøvd på GitHub.com 29.12.2026. Begge forsøkene ble avvist:
+
+| Forsøk | Svaret fra GitHub |
+|---|---|
+| Innloggingen til eieren, rett til `main` | `Cannot update this protected ref` og `Required status check "port" is expected` |
+| Nøkkelen til køen, uten grønn port | `Required status check "port" is expected` |
+
 ## Det låsen ikke stopper
 
 Den som er administrator på GitHub, kan slå den av. Agenter på samme maskin kan bruke innloggingen til eieren, så låsen verner mot feil og snarveier, ikke mot en agent som vil forbi. Det krever en egen innlogging til agentene, uten administratortilgang.
