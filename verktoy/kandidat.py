@@ -3,7 +3,7 @@ import sys
 
 from verktoy import ko, port
 from verktoy.github import GitHub
-from verktoy.skall import Stopp, git, kjor, trailere
+from verktoy.skall import Stopp, git, kjor, trailere, treffer
 
 ARVES = ("Oppgave", "Bygger", "Unntak", "Co-Authored-By")
 
@@ -52,6 +52,8 @@ def kontroll(args):
     unntak = trailere(tekst, "Unntak") or ["ingen"]
     print(f"# Kandidat {k.sha}\n\nOppgave: {trailere(tekst, 'Oppgave')[0]}")
     print("Unntak byggeren ber om: " + "; ".join(unntak))
+    kritiske = [f for f in ko.filene(k.sha) if treffer(f, ko.oppsett()["kritisk"])]
+    print("Kritiske filer som endres: " + (", ".join(kritiske) or "ingen"))
     print(f"\n```diff\n{git('diff', f'{k.sha}^', k.sha)}\n```")
 
 

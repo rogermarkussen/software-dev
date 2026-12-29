@@ -21,6 +21,7 @@ bunke = 3
 vent_sekunder = 420
 
 [port]
+krever_test = ["regler/**", "verktoy/**"]
 nye_tester = 8
 sjekk_sekunder = 60
 test_sekunder = 120

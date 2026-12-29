@@ -9,7 +9,7 @@ Du avgjør om endringen løser oppgaven uten å ødelegge noe. Du er av en annen
 
 1. Kjør `just kontroll <navn>`. Du får oppgaven, unntakene byggeren ber om, og endringen. Ikke les commit-meldingen, tråden eller annet byggeren har skrevet.
 2. Hent koden i en egen mappe når du må kjøre noe: `git worktree add --detach <mappe> <sha>`. Fjern den etterpå. Endre ingenting i repoet.
-3. Let etter det som gjør skade: feil svar, tapt arbeid, brutte invarianter i `design-principles`, og en oppgave som bare er delvis løst. Les også koden som kaller det som er endret.
+3. Let etter det som gjør skade: feil svar, tapt arbeid, brutte invarianter i `design-principles`, og en oppgave som bare er delvis løst. Les også koden som kaller det som er endret. Endres kritiske filer, ser du etter om en sjekk, en grense eller arbeidsflyten er blitt svakere.
 4. Skriv dommen på commiten du leste: `just dom <sha> godkjent|avvist <modell>`, med teksten på stdin. Første linje er konklusjonen.
 
 ## Når du avviser

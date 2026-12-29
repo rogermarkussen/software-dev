@@ -31,8 +31,59 @@ def test_ny_test_som_er_gronn_uten_endringen_blir_funnet(verksted):
     ny = "from finnes_ikke_for import g\ndef test_ny_modul(): assert g\n"
     filer = {"tests/test_kode.py": test, "tests/test_ny.py": ny, "finnes_ikke_for.py": "g = 1\n"}
     verksted.commit("etter", {"kode.py": "def f(): return 2\n"} | filer)
-    assert port.alltid_gronne(base, 60) == ["test_tom"]
+    assert port.uten_bevis(base, ["kode.py"], 60) == ["test_tom er grønn også uten endringen"]
     assert git("worktree", "list").count("\n") == 0
+
+
+INGEN_ROD = ["ingen ny eller endret test er rød uten endringen"]
+
+
+@pytest.mark.parametrize(
+    ("filer", "svar"),
+    [
+        ({"kode/a.py": "def f(): return 2\n"}, INGEN_ROD),
+        ({"kode/a.py": "def f(): return 2\n", "tests/test_a.py": "assert f() > 0"}, INGEN_ROD),
+        ({"kode/a.py": "def f(): return 2\n", "tests/test_a.py": "assert f() == 2"}, []),
+        ({"kode/ny.py": "", "tests/test_a.py": "import kode.ny"}, []),
+        ({"kode/ny.py": "", "tests/test_a.py": "pytest.importorskip('kode.ny')"}, INGEN_ROD),
+        ({"kode/ny.py": "", "tests/test_ny.py": "import kode.ny\ndef test_ny(): pass\n"}, []),
+        ({"kode/måling.yml": "a: 1\n"}, INGEN_ROD),
+        ({"kode/a.py": None, "a.py": "def f(): return 1\n"}, INGEN_ROD),
+        ({"annet.py": "a = 1\n"}, []),
+    ],
+)
+def test_kode_som_endres_krever_en_test_som_er_rod_uten_endringen(verksted, filer, svar):
+    hode = "import sys, pytest; sys.path.insert(0, '.')\nfrom kode.a import f\ndef test_a(): "
+    start = {"kode/a.py": "def f(): return 1\n", "tests/test_a.py": f"{hode}assert f()\n"}
+    base = verksted.commit("base", start | {"tests/conftest.py": ""})
+    for fil, innhold in filer.items():
+        if innhold is None:
+            Path(fil).unlink()
+    nye = {fil: innhold for fil, innhold in filer.items() if innhold is not None}
+    if "tests/test_a.py" in nye:
+        nye["tests/test_a.py"] = f"{hode}{nye['tests/test_a.py']}\n"
+    verksted.commit("etter", nye)
+    assert port.uten_bevis(base, ["kode/**"], 60) == svar
+
+
+def test_test_som_bare_finnes_med_endringen_er_ikke_bevis(verksted):
+    test = "from pathlib import Path\ndef test_a(): pass\n"
+    base = verksted.commit("base", {"tests/test_a.py": test})
+    test += "if Path('ny.py').exists():\n    def test_ny(): pass\n"
+    verksted.commit("etter", {"ny.py": "", "tests/test_a.py": test})
+    assert port.uten_bevis(base, ["ny.py"], 60) == INGEN_ROD
+
+
+def test_kandidaten_kan_ikke_bytte_ut_dokumentsjekken(verksted):
+    filer = {
+        "verktoy/__init__.py": "",
+        "verktoy/dokumenter.py": "",
+        "justfile": "",
+        "README.md": "",
+    }
+    verksted.commit("a", filer | {"AGENTS.md": "Se `docs/borte.md`\n"})
+    _, _, feil = port.kjor_sjekk("dokumenter", port.SJEKKER["dokumenter"], 30)
+    assert "docs/borte.md" in feil
 
 
 @pytest.mark.parametrize(

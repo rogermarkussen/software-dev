@@ -6,7 +6,16 @@ from dataclasses import dataclass
 from itertools import takewhile
 
 from verktoy.github import GitHub
-from verktoy.skall import Stopp, Utfall, fellesmappe, git, kjor, trailere, treffer
+from verktoy.skall import (
+    Stopp,
+    Utfall,
+    endrede,
+    fellesmappe,
+    git,
+    kjor,
+    trailere,
+    treffer,
+)
 
 MAIN = "refs/ko/main"
 KANDIDATER = "refs/ko/kandidat/"
@@ -57,8 +66,7 @@ def familie(modell):
 
 
 def filene(sha):
-    liste = git("diff-tree", "-r", "--no-commit-id", "--name-only", "-z", sha)
-    return liste.strip("\0").split("\0")
+    return endrede(f"{sha}^", sha)
 
 
 def feil_form(kandidat):

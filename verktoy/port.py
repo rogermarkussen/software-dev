@@ -9,22 +9,22 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from verktoy import svekkelse
-from verktoy.skall import Stopp, git, kjor, trailere
+from verktoy.skall import Stopp, endrede, git, kjor, trailere, treffer
 
-PY = (sys.executable, "-m")
+HER = Path(__file__).parent
 SJEKKER = {
     "ruff": ("ruff", "check", "."),
     "format": ("ruff", "format", "--check", "."),
     "typer": ("ty", "check", "verktoy", "tests"),
     "regler": ("ast-grep", "scan", "--error"),
-    "dokumenter": (*PY, "verktoy.dokumenter"),
+    "dokumenter": (sys.executable, HER / "dokumenter.py"),
     "arbeidsflyter": ("zizmor", "--offline", "-q", ".github/workflows"),
     "hemmeligheter": ("betterleaks", "git", "--no-banner", "--redact", "."),
 }
 
 
-def tid():
-    return tomllib.loads(Path("rammeverk.toml").read_text())["port"]
+def grensene():
+    return tomllib.loads((HER.parent / "rammeverk.toml").read_text())["port"]
 
 
 def kjor_sjekk(navn, kommando, frist):
@@ -39,7 +39,7 @@ def kjor_sjekk(navn, kommando, frist):
 
 
 def sjekk():
-    frist = tid()["sjekk_sekunder"]
+    frist = grensene()["sjekk_sekunder"]
     with ThreadPoolExecutor() as basseng:
         svar = list(basseng.map(lambda s: kjor_sjekk(*s, frist), SJEKKER.items()))
     for navn, brukt, feil in svar:
@@ -52,7 +52,8 @@ def pytest(mappe, filer, frist):
     with tempfile.TemporaryDirectory() as ut:
         rapport = Path(ut) / "junit.xml"
         valg = (f"--junitxml={rapport}", "--continue-on-collection-errors")
-        svar = kjor(*PY, "pytest", *valg, *filer, tid=frist, krev=False, mappe=mappe)
+        pytest_ = (sys.executable, "-m", "pytest")
+        svar = kjor(*pytest_, *valg, *filer, tid=frist, krev=False, mappe=mappe)
         saker = ET.parse(rapport).iter("testcase") if rapport.exists() else []  # noqa: S314
         utfall = {}
         for sak in saker:
@@ -74,32 +75,40 @@ def tester(frist):
     print(f"grønn tester: {len(finnes)} kjørt")
 
 
-def alltid_gronne(base, frist):
-    gamle, nye = svekkelse.testene(base), svekkelse.testene("HEAD")
-    nye_tester = {f: navn - gamle.get(f, set()) for f, navn in nye.items()}
-    nye_tester = {f: navn for f, navn in nye_tester.items() if navn}
-    endret = git("diff", "--name-only", base, "HEAD").splitlines()
-    if not nye_tester or all(f.startswith("tests/") for f in endret):
-        return []
+def uten_endringen(base, filer, frist):
     with tempfile.TemporaryDirectory() as ut:
         mappe = Path(ut) / "uten-endringen"
         git("worktree", "add", "-q", "--detach", mappe, base)
         try:
             shutil.copytree("tests", mappe / "tests", dirs_exist_ok=True)
-            _, utfall = pytest(mappe, sorted(nye_tester), frist)
+            return pytest(mappe, sorted(filer), frist)[1]
         finally:
             git("worktree", "remove", "--force", mappe)
-    alle = set().union(*nye_tester.values())
-    return sorted(n for n in alle if utfall.get(n) == {"besto"})
+
+
+def uten_bevis(base, krever_test, frist):
+    endret = endrede(base, "HEAD")
+    if not any(treffer(f, krever_test) for f in endret):
+        return []
+    gamle, nye = svekkelse.testene(base), svekkelse.testene("HEAD")
+    filer = {f: nye[f] for f in endret if nye.get(f)}
+    utfall = uten_endringen(base, filer, frist) if filer else {}
+    navn = set().union(*filer.values())
+    gronne = {n for n in navn if utfall.get(n) == {"besto"}}
+    if alltid := gronne - set().union(*gamle.values()):
+        return [f"{n} er grønn også uten endringen" for n in sorted(alltid)]
+    moduler = {f.removesuffix(".py").replace("/", ".") for f in filer}
+    rode = [n for n in navn | moduler if "feilet" in utfall.get(n, ())]
+    return [] if rode else ["ingen ny eller endret test er rød uten endringen"]
 
 
 def port(base):
-    grenser = tid()
+    grenser = grensene()
     sjekk()
     funn = svekkelse.funn(base, "HEAD", grenser["nye_tester"])
     tester(grenser["test_sekunder"])
-    if gronne := alltid_gronne(base, grenser["test_sekunder"]):
-        funn["rod"] = [f"{n} er grønn også uten endringen" for n in gronne]
+    if rod := uten_bevis(base, grenser["krever_test"], grenser["test_sekunder"]):
+        funn["rod"] = rod
     meldinger = git("log", "--format=%B%x00", f"{base}..HEAD").split("\0")
     unntak = {u.split(":")[0] for m in meldinger for u in trailere(m.strip(), "Unntak")}
     gjelder = {regel: liste for regel, liste in funn.items() if regel not in unntak}

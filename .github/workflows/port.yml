@@ -20,4 +20,11 @@ jobs:
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           version: 2026.12.15
-      - run: just port --base HEAD^
+      - name: Porten slik den er før endringen
+        run: |
+          d=$(mktemp -d)
+          git archive HEAD^ verktoy rammeverk.toml | tar -x -C "$d"
+          echo 'import runpy; runpy.run_module("verktoy.port", run_name="__main__")' > "$d/__main__.py"
+          uv run --frozen python "$d" port --base HEAD^
+      - name: Porten slik den blir
+        run: git diff --quiet HEAD^ HEAD -- verktoy rammeverk.toml justfile || just port --base HEAD^

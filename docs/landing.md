@@ -44,6 +44,14 @@ Prøvd på GitHub.com 29.12.2026. Begge forsøkene ble avvist:
 | Innloggingen til eieren, rett til `main` | `Cannot update this protected ref` og `Required status check "port" is expected` |
 | Nøkkelen til køen, uten grønn port | `Required status check "port" is expected` |
 
+## Porten
+
+GitHub kjører porten slik den er på `main` før endringen, mot koden til kandidaten. En kandidat kan derfor ikke gjøre porten svakere for seg selv. Endrer den porten, må også den nye porten være grønn.
+
+Selve arbeidsflyten, `port.yml`, leser GitHub fra kandidaten. Det samme gjelder oppsettet til Ruff og reglene i `regler/`. Der er det kontrolløren som passer på, og `just kontroll` viser hvilke kritiske filer som endres.
+
+Endres koden under `krever_test` i `rammeverk.toml`, må minst én ny eller endret test være rød uten endringen. Rydding som ikke endrer oppførsel, trenger `Unntak: rod: <grunn>`.
+
 ## Det låsen ikke stopper
 
 Den som er administrator på GitHub, kan slå den av. Agenter på samme maskin kan bruke innloggingen til eieren, så låsen verner mot feil og snarveier, ikke mot en agent som vil forbi. Det krever en egen innlogging til agentene, uten administratortilgang.

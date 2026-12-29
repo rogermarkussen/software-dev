@@ -35,7 +35,12 @@ def kjor(*kommando, inn=None, tid=60, krev=True, miljo=None, mappe=None):
 
 
 def git(*argumenter, **valg):
-    return kjor("git", *argumenter, **valg).stdout.strip()
+    return kjor("git", "-c", "core.quotepath=off", *argumenter, **valg).stdout.strip()
+
+
+def endrede(fra, til):
+    liste = git("diff-tree", "-r", "--no-renames", "--name-only", "-z", fra, til)
+    return [fil for fil in liste.split("\0") if fil]
 
 
 def fellesmappe():
