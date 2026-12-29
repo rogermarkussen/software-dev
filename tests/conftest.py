@@ -19,7 +19,7 @@ vent_sekunder = 1
 class Prove:
     def __init__(self):
         self.dommene = {}
-        self.sagt_fra = {}
+        self.avvisninger = {}
         self.provd = []
 
     def dommer(self, sha):
@@ -43,7 +43,7 @@ class Prove:
         git("push", "-q", "origin", f"{sha}:refs/heads/main")
 
     def si_fra(self, sha, grunn, provd=None):
-        self.sagt_fra[git("log", "-1", "--format=%s", sha)] = (grunn, provd)
+        self.avvisninger[git("log", "-1", "--format=%s", sha)] = (grunn, provd)
 
 
 class Verksted:

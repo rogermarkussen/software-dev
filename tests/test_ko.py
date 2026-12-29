@@ -124,7 +124,7 @@ def test_kandidat_uten_sporene_avvises(verksted, trailer):
     prove = Prove()
     kjor(prove)
     assert verksted.main() == []
-    assert "mangler" in prove.sagt_fra["a"][0]
+    assert "mangler" in prove.avvisninger["a"][0]
 
 
 def test_kandidat_med_flere_commiter_avvises(verksted):
@@ -134,7 +134,7 @@ def test_kandidat_med_flere_commiter_avvises(verksted):
     prove = Prove()
     kjor(prove)
     assert verksted.main() == []
-    assert "én commit" in prove.sagt_fra["to"][0]
+    assert "én commit" in prove.avvisninger["to"][0]
 
 
 ENDRING = st.tuples(st.sampled_from(["x", "ikke-x", "y"]), st.sampled_from(["ok", "ny", "rød"]))
@@ -155,7 +155,7 @@ def test_uansett_rekkefolge_er_main_gronn_og_ingen_uskyldig_avvist(endringer):
         assert all(prove.utfall(c) is Utfall.GRONN for c in commiter)
         assert git("rev-list", "--merges", "origin/main") == ""
         assert not {g for g in verksted.grener() if g.startswith(("kandidat/", "ko/"))}
-        for navn, (grunn, provd) in prove.sagt_fra.items():
+        for navn, (grunn, provd) in prove.avvisninger.items():
             assert navn not in landet
             if provd:
                 assert git("rev-parse", f"{provd}^") in commiter
