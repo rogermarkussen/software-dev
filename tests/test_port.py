@@ -183,18 +183,23 @@ def test_reglene_stopper_det_de_skal(tmp_path, regel, kode):
 
 
 def test_dokumenter_som_viser_til_noe_som_ikke_finnes(tmp_path):
-    (tmp_path / "justfile").write_text("python := 'x'\n\ntest *filer:\n    x\n")
-    (tmp_path / "README.md").write_text("`just test a` og `just borte`, `docs/borte.md`\n")
+    hoved = "import? \"mer/felles.just\"\na := '''\nborte:\n'''\n\ntest *a:\n    x\n"
+    (tmp_path / "justfile").write_text(hoved)
+    (tmp_path / "mer").mkdir()
+    (tmp_path / "mer/felles.just").write_text("felles:\n    x\n")
+    tekst = "`just test a`, `just felles` og `just borte`, `docs/borte.md`\n"
+    (tmp_path / "README.md").write_text(tekst)
     (tmp_path / "AGENTS.md").write_text("linje\n" * 61)
     skill = tmp_path / ".agents/skills/navn/SKILL.md"
     skill.parent.mkdir(parents=True)
     skill.write_text("---\nname: annet\ndescription: x\n---\n")
     feil = dokumenter.alle_feil(tmp_path)
-    assert [f.split(":")[0] for f in feil] == [
-        "AGENTS.md",
-        "README.md",
-        "README.md",
-        str(skill.relative_to(tmp_path)),
+    assert feil == [
+        "AGENTS.md: 61 linjer, taket er 60",
+        "README.md: `docs/borte.md` finnes ikke",
+        "README.md: `just borte` finnes ikke",
+        ".agents/skills/navn/SKILL.md: "
+        "hodet må ha name lik mappenavnet, og description på én linje",
     ]
 
 

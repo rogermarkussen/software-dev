@@ -1,4 +1,5 @@
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -8,8 +9,10 @@ HODE = re.compile(r"\A---\nname: (?P<navn>[a-z0-9-]+)\ndescription: (?P<hva>.+)\
 TAK = {"AGENTS.md": 60, "SKILL.md": 80}
 
 
-def oppskrifter(justfile):
-    return set(re.findall(r"^([a-z][a-z-]*)(?: [^:=]*)?:(?!=)", justfile, re.M))
+def oppskrifter(rot):
+    kommando = ["just", "--justfile", rot / "justfile", "--summary"]
+    svar = subprocess.run(kommando, capture_output=True, text=True, check=True, timeout=30)
+    return set(svar.stdout.split())
 
 
 def feil_i(fil, rot, kjente):
@@ -32,7 +35,7 @@ def feil_i(fil, rot, kjente):
 
 def alle_feil(rot):
     filer = [rot / "AGENTS.md", rot / "README.md", *sorted(rot.glob(".agents/skills/*/SKILL.md"))]
-    kjente = oppskrifter((rot / "justfile").read_text())
+    kjente = oppskrifter(rot)
     return [feil for fil in filer for feil in feil_i(fil, rot, kjente)]
 
 
