@@ -45,6 +45,15 @@ def test_koen_stopper_nar_den_ikke_kommer_videre(verksted, monkeypatch):
         kjor(Prove())
 
 
+def test_en_rod_kandidat_far_vite_hvilken_commit_som_ble_provd(verksted):
+    prove = Prove()
+    sha = verksted.kandidat("a", {"a": "rød"})
+    kjor(prove)
+    grunn, provd = prove.avvisninger["a"]
+    assert grunn == f"porten er rød på {provd[:7]}"
+    assert f"Kandidat: {sha}" in git("log", "-1", "--format=%B", provd)
+
+
 def test_konflikt_med_en_rod_nabo_er_ikke_grunn_til_avvisning(verksted):
     verksted.kandidat("forst", {"fil": "rød"})
     verksted.kandidat("sist", {"fil": "ok"})
