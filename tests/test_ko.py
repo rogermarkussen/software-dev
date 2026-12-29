@@ -158,9 +158,11 @@ def test_kandidat_med_flere_commiter_avvises(verksted):
 ENDRING = st.tuples(st.sampled_from(["x", "ikke-x", "y"]), st.sampled_from(["ok", "ny", "rød"]))
 
 
-@settings(max_examples=25, deadline=None, phases=(Phase.generate,))
-@given(st.lists(ENDRING, min_size=1, max_size=5))
-def test_uansett_rekkefolge_er_main_gronn_og_ingen_uskyldig_avvist(endringer):
+@pytest.mark.parametrize("antall", range(1, 6))
+@settings(max_examples=6, deadline=None, phases=(Phase.generate,))
+@given(data=st.data())
+def test_uansett_rekkefolge_er_main_gronn_og_ingen_uskyldig_avvist(antall, data):
+    endringer = data.draw(st.lists(ENDRING, min_size=antall, max_size=antall))
     with nytt_verksted() as verksted:
         prove = Prove()
         shaer = {}
