@@ -78,6 +78,15 @@ def test_port_uten_svar_lander_ingenting_og_avviser_ingen(verksted):
     assert verksted.grener() == {"kandidat/a"}
 
 
+def test_gronn_kandidat_foran_en_uten_svar_lander(verksted):
+    verksted.kandidat("a", {"a": "ok"})
+    verksted.kandidat("b", {"b": "henger"})
+    with pytest.raises(Stopp, match="ikke svar"):
+        kjor(Prove())
+    assert verksted.main() == ["a"]
+    assert verksted.grener() == {"kandidat/b"}
+
+
 @pytest.mark.parametrize(
     ("dommer", "landet", "grener"),
     [

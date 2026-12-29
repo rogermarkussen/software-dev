@@ -26,7 +26,7 @@ En dom er en status på commiten, `kontroll/<modellfamilie>`, med teksten som ko
 3. Hver commit i kjeden skyves til `ko/<sha>`, og porten kjøres på alle samtidig.
 4. Commitene fram til den første røde lander. Den røde avvises, og resten prøves på nytt oppå det som landet.
 
-En konflikt med en annen kandidat er ikke grunn til avvisning, bare en konflikt med `main`. Får køen ikke svar fra porten, stopper den uten å lande eller avvise.
+En konflikt med en annen kandidat er ikke grunn til avvisning, bare en konflikt med `main`. En kandidat som ikke får svar fra porten, verken lander eller avvises, og køen stopper der. De grønne foran den lander, for de er prøvd uten den.
 
 ## Låsen
 
