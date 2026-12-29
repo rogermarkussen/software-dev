@@ -9,7 +9,7 @@ import pytest
 from verktoy import dokumenter, github, port, svekkelse
 from verktoy.github import GitHub
 from verktoy.kandidat import pakk
-from verktoy.ko import hent
+from verktoy.ko import Kandidat, feil_form, hent
 from verktoy.skall import Stopp, Utfall, git
 
 RUFF_AV = "# no" + "qa: F401"
@@ -136,14 +136,34 @@ def test_kandidaten_er_en_commit_med_sporene_fra_alle(verksted):
     git("switch", "-q", "-c", "gren")
     verksted.commit("Første", {"a": "1"}, "Unntak: tak: mange små")
     verksted.commit("Andre", {"a": "2"}, "Unntak: rod: kartlegging")
-    hent()
-    sha = pakk("Lag a", "claude-opus")
+    sha = pakk("Lag a", "claude-opus", hent(), "HEAD")
     assert git("rev-parse", f"{sha}^") == git("rev-parse", "origin/main")
     assert git("show", f"{sha}:a") == "2"
     tekst = git("log", "-1", "--format=%B", sha)
     assert tekst.startswith("Første\n")
     for linje in ("Oppgave: Lag a", "Bygger: claude-opus", "Unntak: tak:", "Unntak: rod:"):
         assert linje in tekst
+
+
+def test_gamle_spor_folger_ikke_med_i_kandidaten(verksted):
+    spor = "Oppgave : gammel\nbygger: gpt\nKontrollert-av: gemini\nKandidat: abc"
+    git("switch", "-q", "-c", "gren")
+    verksted.commit("a", {"a": "1"}, spor)
+    sha = pakk("Lag\na", "claude-opus", hent(), "HEAD")
+    assert git("log", "-1", "--format=%B", sha) == "a\n\nOppgave: Lag a\nBygger: claude-opus"
+    assert feil_form(Kandidat("a", sha)) is None
+
+
+def test_landing_i_et_annet_worktree_blir_ikke_slettet_av_kandidaten(verksted):
+    git("switch", "-q", "-c", "gren")
+    verksted.commit("a", {"a": "1"})
+    main = hent()
+    git("switch", "-q", "main")
+    verksted.commit("nylig", {"nylig-landet": "1"})
+    git("push", "-q", "origin", "main")
+    hent()
+    sha = pakk("Lag a", "claude-opus", main, "gren")
+    assert git("diff", "--name-status", f"{sha}^", sha) == "A\ta"
 
 
 @pytest.mark.parametrize(

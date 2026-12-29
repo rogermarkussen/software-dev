@@ -1,28 +1,33 @@
 import argparse
+import re
 import sys
 
 from verktoy import ko, port
 from verktoy.github import GitHub
 from verktoy.skall import Stopp, git, kjor, trailere, treffer
 
-ARVES = ("Oppgave", "Bygger", "Unntak", "Co-Authored-By")
+ARVES = ("Unntak", "Co-Authored-By")
 
 
-def pakk(oppgave, bygger):
-    svar = kjor("git", "merge-tree", "--write-tree", ko.MAIN, "HEAD", krev=False)
+def uten_spor(tekst):
+    forste, *resten = tekst.split("\n")
+    spor = re.compile(rf"(?:{'|'.join(ko.BYGGERENS + ko.KOENS)})\s*:", re.I)
+    return "\n".join([forste, *(linje for linje in resten if not spor.match(linje))])
+
+
+def pakk(oppgave, bygger, main, hode):
+    svar = kjor("git", "merge-tree", "--write-tree", main, hode, krev=False)
     if svar.returncode:
         raise Stopp("Grenen har konflikt med main. Flett inn origin/main, og prøv igjen.")
-    commiter = git("rev-list", "--reverse", f"{ko.MAIN}..HEAD").splitlines()
+    commiter = git("rev-list", "--reverse", f"{main}..{hode}").splitlines()
     if not commiter:
         raise Stopp("Grenen har ingen commiter som ikke er på main.")
     alle = [ko.melding(c) for c in commiter]
     arvet = [f"{t}: {v}" for t in ARVES for tekst in alle for v in trailere(tekst, t)]
-    nye = [f"Oppgave: {oppgave}", f"Bygger: {bygger}"]
-    linjer = dict.fromkeys(nye + [a for a in arvet if not a.startswith(("Oppgave:", "Bygger:"))])
-    valg = [f"--trailer={linje}" for linje in linjer]
-    tekst = git("interpret-trailers", "--if-exists=addIfDifferent", *valg, inn=alle[0])
-    tre = svar.stdout.splitlines()[0]
-    return git("commit-tree", tre, "-p", git("rev-parse", ko.MAIN), inn=tekst)
+    nye = [f"Oppgave: {' '.join(oppgave.split())}", f"Bygger: {bygger}"]
+    valg = [f"--trailer={linje}" for linje in dict.fromkeys(nye + arvet)]
+    tekst = git("interpret-trailers", "--if-exists=addIfDifferent", *valg, inn=uten_spor(alle[0]))
+    return git("commit-tree", svar.stdout.splitlines()[0], "-p", main, inn=tekst)
 
 
 def land(args):
@@ -31,9 +36,11 @@ def land(args):
         raise Stopp("Lag en egen gren først: git switch -c <navn> origin/main.")
     if git("status", "--porcelain"):
         raise Stopp("Commit først. just land sender det som er committet.")
-    ko.hent()
-    port.port(git("merge-base", ko.MAIN, "HEAD"))
-    sha = pakk(args.oppgave, args.bygger)
+    main, hode = ko.hent(), git("rev-parse", "HEAD")
+    port.port(git("merge-base", main, hode))
+    sha = pakk(args.oppgave, args.bygger, main, hode)
+    if feil := ko.feil_form(ko.Kandidat(gren, sha)):
+        raise Stopp(f"Kandidaten {feil}.")
     git("push", "-q", "origin", f"+{sha}:refs/heads/kandidat/{gren}")
     print(f"Kandidat {gren}: {sha}\nKontroll: just kontroll {gren}\nLanding: just ko")
 

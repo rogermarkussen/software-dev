@@ -221,14 +221,51 @@ def test_bare_en_ko_om_gangen(verksted):
     assert verksted.main() == []
 
 
-@pytest.mark.parametrize("trailer", ["Oppgave: a", "Bygger: claude", ""])
+@pytest.mark.parametrize(
+    "trailer",
+    [
+        "Oppgave: a",
+        "Bygger: claude",
+        "",
+        "Oppgave: a\nBygger:",
+        "Oppgave:\nBygger: claude",
+        "Oppgave: a\nBygger: opus",
+        "Oppgave: a\nBygger: gpt\nBygger: claude",
+        "Oppgave: a\nBygger: gpt\nbygger : claude",
+        "Oppgave: a\nBygger: claude\nKontrollert-av: gpt",
+    ],
+)
 def test_kandidat_uten_sporene_avvises(verksted, trailer):
     sha = verksted.commit("a", {"a": "ok"}, trailer)
     git("push", "-q", "origin", f"{sha}:refs/heads/kandidat/a")
     prove = Prove()
     kjor(prove)
     assert verksted.main() == []
-    assert "mangler" in prove.avvisninger["a"][0]
+    assert "i meldingen" in prove.avvisninger["a"][0]
+
+
+def test_uvanlige_linjeskift_i_navn_og_oppgave_stopper_ikke_koen(verksted):
+    git("switch", "-q", "--detach")
+    sha = verksted.commit("a", {"a": "ok"}, "Oppgave: to\u2028linjer\nBygger: claude")
+    git("push", "-q", "origin", f"{sha}:refs/heads/kandidat/a\u2028a")
+    git("switch", "-q", "main")
+    verksted.kandidat("b", {"b": "ok"})
+    kjor(Prove())
+    assert verksted.main() == ["a", "b"]
+
+
+@pytest.mark.parametrize("foreldre", [[], ["main", "main~1"]])
+def test_kandidat_uten_en_forelder_avvises_og_de_andre_lander(verksted, foreldre):
+    verksted.commit("mer", {"mer": "ok"})
+    git("push", "-q", "origin", "main")
+    valg = [f"-p{f}" for f in foreldre]
+    sha = git("commit-tree", "main^{tree}", *valg, inn="a\n\nOppgave: a\nBygger: claude")
+    git("push", "-q", "origin", f"{sha}:refs/heads/kandidat/a")
+    verksted.kandidat("b", {"b": "ok"})
+    prove = Prove()
+    kjor(prove)
+    assert verksted.main() == ["mer", "b"]
+    assert "én commit" in prove.avvisninger["a"][0]
 
 
 def test_kandidat_med_flere_commiter_avvises(verksted):

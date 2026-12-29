@@ -47,9 +47,13 @@ def fellesmappe():
     return Path(git("rev-parse", "--path-format=absolute", "--git-common-dir"))
 
 
+def linjene(tekst):
+    return [linje for linje in tekst.split("\n") if linje]
+
+
 def trailere(tekst, navn):
-    linjer = git("interpret-trailers", "--parse", inn=tekst).splitlines()
-    return [linje.split(":", 1)[1].strip() for linje in linjer if linje.startswith(f"{navn}:")]
+    delt = (x.partition(":") for x in linjene(git("interpret-trailers", "--parse", inn=tekst)))
+    return [verdi.strip() for nokkel, _, verdi in delt if nokkel.lower() == navn.lower()]
 
 
 def treffer(fil, monstre):

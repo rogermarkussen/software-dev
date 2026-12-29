@@ -14,12 +14,16 @@ from verktoy.skall import (
     fellesmappe,
     git,
     kjor,
+    linjene,
     trailere,
     treffer,
 )
 
 MAIN = "refs/ko/main"
 KANDIDATER = "refs/ko/kandidat/"
+BYGGERENS = ("Oppgave", "Bygger")
+KOENS = ("Kontrollert-av", "Kandidat")
+FAMILIER = ("claude", "gemini", "gpt", "grok")
 KRAV = {"lett": 0, "vanlig": 1, "kritisk": 2}
 PROVD = "refs/ko/provd/"
 
@@ -45,6 +49,7 @@ def hent():
         "+refs/heads/main:refs/ko/main",
         "+refs/heads/kandidat/*:refs/ko/kandidat/*",
     )
+    return git("rev-parse", MAIN)
 
 
 def oppsett():
@@ -55,7 +60,7 @@ def kandidater():
     linjer = git(
         "for-each-ref", "--sort=committerdate", "--format=%(objectname) %(refname)", KANDIDATER
     )
-    delt = (linje.split(" ", 1) for linje in linjer.splitlines())
+    delt = (linje.split(" ", 1) for linje in linjene(linjer))
     return [Kandidat(ref.removeprefix(KANDIDATER), sha) for sha, ref in delt]
 
 
@@ -72,10 +77,18 @@ def filene(sha):
 
 
 def feil_form(kandidat):
-    if git("rev-list", "--count", f"{MAIN}..{kandidat.sha}") != "1":
+    foreldre = git("log", "-1", "--format=%P", kandidat.sha).split()
+    nye = git("rev-list", "--count", f"{MAIN}..{kandidat.sha}")
+    if len(foreldre) != 1 or nye != "1":
         return "må være én commit oppå main, lag den med just land"
-    mangler = [t for t in ("Oppgave", "Bygger") if not trailere(melding(kandidat.sha), t)]
-    return f"mangler {' og '.join(mangler)} i meldingen" if mangler else None
+    tekst = melding(kandidat.sha)
+    if any(len(verdier := trailere(tekst, t)) != 1 or not verdier[0] for t in BYGGERENS):
+        return f"må ha nøyaktig én {' og én '.join(BYGGERENS)} i meldingen"
+    if familie(trailere(tekst, "Bygger")[0]) not in FAMILIER:
+        return f"må ha en Bygger i meldingen som begynner med {', '.join(FAMILIER)}"
+    if any(trailere(tekst, t) for t in KOENS):
+        return f"kan ikke ha {' eller '.join(KOENS)} i meldingen, det skriver køen"
+    return None
 
 
 def kontroll(kandidat, regler, dommer):
