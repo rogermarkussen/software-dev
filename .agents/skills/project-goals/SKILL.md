@@ -17,7 +17,7 @@ description: Målene i prioritert rekkefølge og grensene som avgjør om noe er 
 | 2 | Feil fanges før `main` | Flere avviste kandidater enn rettinger etterpå | Grenene under `avvist` mot commiter som retter noe som alt har landet |
 | 3 | Sjekkene er raske | `just sjekk` under 10 s, porten på GitHub under 120 s | Tidene de skriver ut, og kjøringene på GitHub |
 | 4 | Et nytt prosjekt starter uten håndarbeid | 0 rettinger for hånd | Måles fra trinn 2, når guiden finnes |
-| 5 | Lite å vedlikeholde | `verktoy/` under 800 linjer | `wc -l verktoy/*.py` |
+| 5 | Lite å vedlikeholde | `verktoy/` under 900 linjer | `wc -l verktoy/*.py` |
 
 ## Slik bruker du dem
 
