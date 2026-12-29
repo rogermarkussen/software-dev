@@ -1,3 +1,4 @@
+import contextlib
 import json
 import subprocess
 import sys
@@ -5,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from verktoy import dokumenter, port, svekkelse
+from verktoy import dokumenter, github, port, svekkelse
 from verktoy.github import GitHub
 from verktoy.kandidat import pakk
 from verktoy.ko import hent
@@ -63,6 +64,18 @@ def test_bare_success_er_gront(monkeypatch, ende, utfall):
     svar = {"check_runs": [{"status": "completed", "conclusion": ende}]}
     monkeypatch.setattr(GitHub, "api", lambda *_a, **_k: svar)
     assert hub.vent(["a"], 5) == {"a": utfall}
+
+
+@pytest.mark.parametrize(("pauser", "landet"), [((0, 0), True), ((0,), False)])
+def test_landingen_proves_en_gang_per_pause(monkeypatch, pauser, landet):
+    svar = [subprocess.CompletedProcess([], kode, "", "avvist") for kode in (1, 0)]
+    monkeypatch.setattr(github, "git", lambda *_a, **_k: "nokkel")
+    monkeypatch.setattr(github, "kjor", lambda *_a, **_k: svar.pop(0))
+    hub = object.__new__(GitHub)
+    hub.repo = "eier/repo"
+    with contextlib.nullcontext() if landet else pytest.raises(Stopp, match="avviste landingen"):
+        hub.flytt_main("abc1234", pauser)
+    assert len(svar) == 2 - len(pauser)
 
 
 def test_kandidaten_er_en_commit_med_sporene_fra_alle(verksted):

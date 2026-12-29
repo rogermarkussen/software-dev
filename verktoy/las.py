@@ -73,7 +73,7 @@ def prov(hub):
     svar = kjor("git", "push", "origin", f"{tom}:refs/heads/main", krev=False)
     rapporter("Vanlig innlogging, rett til main", svar.returncode, svar.stderr)
     try:
-        hub.flytt_main(tom)
+        hub.flytt_main(tom, pauser=(0,))
         kode, tekst = 0, ""
     except Stopp as stopp:
         kode, tekst = 1, str(stopp)

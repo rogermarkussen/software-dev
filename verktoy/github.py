@@ -5,6 +5,7 @@ from verktoy.skall import Stopp, Utfall, git, kjor
 
 ACTIONS = 15368
 JOBB = "port"
+PAUSER = (2, 4, 8, 16, 0)
 RODE = {"failure", "timed_out"}
 
 
@@ -54,7 +55,7 @@ class GitHub:
             time.sleep(4)
         return {sha: u or Utfall.UAVKLART for sha, u in svar.items()}
 
-    def flytt_main(self, sha):
+    def flytt_main(self, sha, pauser=PAUSER):
         nokkel = git("config", "--get", "ko.nokkel", krev=False)
         if not nokkel:
             raise Stopp("Køen mangler nøkkelen til main. Kjør just las.")
@@ -63,7 +64,7 @@ class GitHub:
             f" -o UserKnownHostsFile='{nokkel}.known_hosts' -o StrictHostKeyChecking=yes"
         )
         kommando = ("git", "push", f"git@github.com:{self.repo}.git", f"{sha}:refs/heads/main")
-        for pause in (2, 4, 8, 16, 0):
+        for pause in pauser:
             svar = kjor(*kommando, krev=False, miljo={"GIT_SSH_COMMAND": ssh})
             if not svar.returncode:
                 return
