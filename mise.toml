@@ -1,0 +1,4 @@
+[tools]
+uv = "0.14.0"
+just = "1.60.0"
+"github:betterleaks/betterleaks" = "2.0.3"

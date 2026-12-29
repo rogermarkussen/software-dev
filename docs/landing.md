@@ -1,0 +1,42 @@
+# Landing på `main` uten pull requests
+
+```mermaid
+flowchart LR
+  B["Gren"] -->|just land| K["kandidat/navn"]
+  K -->|just dom| D["Dom fra en annen modellfamilie"]
+  D -->|just ko| P["ko/sha: porten på GitHub"]
+  P -->|grønn| M["main"]
+  P -->|rød| A["avvist/navn-sha"]
+```
+
+## Kandidaten
+
+`just land` kjører porten lokalt, samler grenen til én commit oppå `main` og skyver den til `kandidat/<gren>`. Commiten har oppgaven og byggeren som faste linjer nederst.
+
+## Dommen
+
+En dom er en status på commiten, `kontroll/<modellfamilie>`, med teksten som kommentar samme sted. Den gjelder bare den commiten, så en endret kandidat trenger en ny. Risikonivået avgjør antallet: ingen på `lett`, én på `vanlig` og to på `kritisk`, alltid fra andre familier enn byggerens.
+
+## Køen
+
+`just ko` kjører koden slik den er på `main`, ikke slik den er på grenen din.
+
+1. Den tar høyst tre kandidater. En kandidat som endrer en kritisk sti, går alene.
+2. Den legger dem oppå hverandre på `main`, én commit per kandidat, uten arbeidskopi og uten merge-commiter.
+3. Hver commit i kjeden skyves til `ko/<sha>`, og porten kjøres på alle samtidig.
+4. Commitene fram til den første røde lander. Den røde avvises, og resten prøves på nytt oppå det som landet.
+
+En konflikt med en annen kandidat er ikke grunn til avvisning, bare en konflikt med `main`. Får køen ikke svar fra porten, stopper den uten å lande eller avvise.
+
+## Låsen
+
+`just las` lager en egen nøkkel til køen og to regelsett på GitHub:
+
+- **Hvem:** ingen kan oppdatere `main`, unntatt nøkkelen til køen.
+- **Vilkår:** sjekken `port` fra GitHub Actions må være grønn på akkurat den commiten. Historikken er lineær, og `main` kan ikke overskrives eller slettes. Ingen slipper forbi, heller ikke køen.
+
+Nøkkelen ligger utenfor repoet, under `~/.config/ko/`. `just las-prov` prøver å komme forbi begge.
+
+## Det låsen ikke stopper
+
+Den som er administrator på GitHub, kan slå den av. Agenter på samme maskin kan bruke innloggingen til eieren, så låsen verner mot feil og snarveier, ikke mot en agent som vil forbi. Det krever en egen innlogging til agentene, uten administratortilgang.

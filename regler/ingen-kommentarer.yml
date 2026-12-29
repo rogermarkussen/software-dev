@@ -1,0 +1,8 @@
+id: ingen-kommentarer
+language: python
+severity: error
+message: Ingen kommentarer. Gi det et bedre navn, eller lag en sjekk.
+rule:
+  kind: comment
+  not:
+    regex: '^#(!|\s*(noqa: [A-Z]+\d+|type: ignore\[|ty: ignore\[))'

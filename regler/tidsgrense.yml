@@ -1,0 +1,14 @@
+id: tidsgrense
+language: python
+severity: error
+message: Kall uten timeout kan henge. Bruk kjor() i verktoy/skall.py, eller sett timeout.
+rule:
+  any:
+    - pattern: subprocess.run($$$ARG)
+    - pattern: subprocess.check_output($$$ARG)
+    - pattern: subprocess.check_call($$$ARG)
+  not:
+    has:
+      stopBy: end
+      kind: keyword_argument
+      regex: '^timeout='

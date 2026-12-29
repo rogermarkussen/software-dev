@@ -1,0 +1,10 @@
+id: ingen-docstrings
+language: python
+severity: error
+message: Ingen docstrings. Navnet og typene skal si det.
+rule:
+  kind: expression_statement
+  has:
+    kind: string
+    nthChild: 1
+  nthChild: 1

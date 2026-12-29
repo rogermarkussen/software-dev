@@ -1,0 +1,26 @@
+risiko = "vanlig"
+uten_kontroll = ["README.md", "docs/**"]
+kritisk = [
+    ".agents/**",
+    ".claude/**",
+    ".github/**",
+    ".python-version",
+    "AGENTS.md",
+    "justfile",
+    "mise.toml",
+    "pyproject.toml",
+    "rammeverk.toml",
+    "regler/**",
+    "sgconfig.yml",
+    "uv.lock",
+    "verktoy/**",
+]
+
+[ko]
+bunke = 3
+vent_sekunder = 420
+
+[port]
+nye_tester = 8
+sjekk_sekunder = 60
+test_sekunder = 120
