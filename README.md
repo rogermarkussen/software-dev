@@ -2,22 +2,11 @@
 
 # software-dev
 
-Et rammeverk som starter nye prosjekter for kodeagenter med prinsipper, sjekker, skills og landing på plass fra første dag. Det er laget til eget bruk og er under arbeid.
+Et overordnet rammeverk for å starte prosjekter der kodeagenter kan jobbe mest mulig selvstendig. Det er uavhengig av språk og av hva som skal bygges. Det er laget til eget bruk og er under arbeid.
 
-**Trinn 1 er kjernen:** en kø som lander på `main` uten pull requests, en port som tester nøyaktig den commiten som skal lande, og fem korte skills. Oppsettsguiden kommer i trinn 2.
+- **Den indre loopen** løser oppgaver: bygg, bevis, uavhengig kontroll og landing.
+- **Den ytre loopen** lærer av det som går galt, og forbedrer måten det jobbes på.
 
-- [Slik virker landingen](docs/landing.md)
-- [Beslutningene](docs/beslutninger.md)
-- [Reglene for agentene](AGENTS.md)
+Start med skillen [`nytt-prosjekt`](.agents/skills/nytt-prosjekt/SKILL.md). Flyten og kravene som er like for alle prosjekter, står i [kjernen](.agents/skills/nytt-prosjekt/kjernen.md).
 
-## Kom i gang
-
-Du trenger [mise](https://mise.jdx.dev), `git` og `gh`.
-
-```
-mise install
-mise exec -- just sjekk
-mise exec -- just test
-```
-
-Ideene bygger på det [Lauren Tan](https://x.com/poteto/status/2137749795133354178) har delt om å flytte kontrollen tidlig og la kode håndheve reglene.
+Ideene bygger på det [Lauren Tan](https://x.com/poteto/status/2137749795133354178) har delt om få skills, tidlig kontroll og regler som håndheves mekanisk.

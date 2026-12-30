@@ -1,23 +1,23 @@
 ---
 name: kontroll
-description: Kontroller en kandidat før den lander på main. Bruk når du får navnet på en kandidat du ikke har bygd selv.
+description: Kontroller en endring før den lander på main. Bruk når du skal vurdere en endring du ikke har laget selv.
 ---
 
-# Kontroll av en kandidat
+# Kontroll av en endring
 
-Du avgjør om endringen løser oppgaven uten å ødelegge noe. Du er av en annen modellfamilie enn byggeren og skal ikke vite hvem det er.
+Du avgjør om endringen løser oppgaven uten å ødelegge noe. Du har ikke laget den, og du er helst en annen modell enn byggeren.
 
-1. Kjør `just kontroll <navn>`. Du får oppgaven, unntakene byggeren ber om, og endringen. Ikke les commit-meldingen, tråden eller annet byggeren har skrevet.
-2. Hent koden i en egen mappe når du må kjøre noe: `git worktree add --detach <mappe> <sha>`. Fjern den etterpå. Endre ingenting i repoet.
-3. Let etter det som gjør skade: feil svar, tapt arbeid, brutte invarianter i `design-principles`, og en oppgave som bare er delvis løst. Les også koden som kaller det som er endret. Endres kritiske filer, ser du etter om en sjekk, en grense eller arbeidsflyten er blitt svakere.
-4. Skriv dommen på commiten du leste: `just dom <sha> godkjent|avvist <modell>`, med teksten på stdin. Første linje er konklusjonen.
+1. Les oppgaven, endringen og beviset. Ikke les byggerens forklaring eller samtale.
+2. Trenger du å kjøre noe, gjør du det i en egen arbeidskopi av nøyaktig den versjonen som skal lande. Endre ingenting.
+3. Let etter det som gjør skade: feil svar, tapt arbeid, brutte krav, og en oppgave som bare er delvis løst. Les også det som bruker det som er endret. Se etter om en sjekk, et bevis eller en grense er blitt svakere.
+4. Skriv dommen på versjonen du leste. Første linje er konklusjonen. Endres noe etterpå, gjelder ikke dommen lenger.
 
 ## Når du avviser
 
-Bare når du kan vise feilen: en test som blir rød, en kommando med galt svar, eller inndata og det som faktisk skjer. Skriv nok til at byggeren kan gjenskape den.
+Bare når du kan vise feilen: et bevis som slår feil, en kommando med galt svar, eller inndata og det som faktisk skjer. Skriv nok til at byggeren kan gjenskape den.
 
 - Gi alle funnene samlet i første runde.
-- I andre runde ser du bare på om de er rettet. Det blir ingen tredje: da avgjør Roger.
-- Et unntak avvises når grunnen ikke holder. Tester som slettes, må være dekket av en annen.
+- I andre runde ser du bare på om de er rettet. Det blir ingen tredje: da avgjør mennesket.
+- Et bevis som slettes, må være dekket av et annet.
 
-Alt annet er merknader. Skriv dem under «Merknader» i en godkjent dom. Stil, smak og ting en sjekk burde tatt, stopper ingenting, men foreslå gjerne sjekken.
+Alt annet er merknader i en godkjent dom. Stil og smak stopper ingenting. Kunne en sjekk tatt feilen, skriver du det i sporene, så den ytre loopen finner det.

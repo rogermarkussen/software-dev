@@ -11,17 +11,9 @@ Fila har bare det som krever skjønn. Det sjekkene stopper, står ikke her.
 
 Riktig, enkelt, raskt, pent.
 
-## Invarianter
+## Kravene
 
-Disse brytes aldri for å bli ferdig. Krever oppgaven det, stopper du og sier fra.
-
-| Invariant | Håndheves av |
-|---|---|
-| Bare køen skriver til `main` | Regelsettet på GitHub |
-| Commiten som lander, er nøyaktig den som ble testet | Porten kjøres på commiten, og GitHub krever svaret på den |
-| Manglende svar er ikke grønt, og fører ikke til avvisning | `tests/test_ko.py` |
-| Ingen kandidat avvises på grunn av en annen | `tests/test_ko.py` |
-| Den som bygger, dømmer ikke | Køen krever en dom fra en annen modellfamilie |
+Kravene i kjernen til `nytt-prosjekt` brytes aldri for å bli ferdig. Krever oppgaven det, stopper du og sier fra.
 
 ## Avveininger
 
@@ -39,6 +31,6 @@ Disse brytes aldri for å bli ferdig. Krever oppgaven det, stopper du og sier fr
 
 ## Slik endres prinsippene
 
-- En endring kommer fra en feil som har skjedd to ganger, eller en retting fra Roger. Skriv hvilken.
+- En endring kommer fra en feil som har skjedd to ganger, eller en retting fra mennesket. Skriv hvilken.
 - Et prinsipp må være konkret nok til å avvise en endring på ti sekunder. Ellers slettes det.
 - Kan en sjekk overta, blir det en sjekk, og linja her strykes.

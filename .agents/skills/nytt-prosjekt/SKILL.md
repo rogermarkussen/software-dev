@@ -20,8 +20,10 @@ Språk, rammeverk og verktøy foreslår du selv, med grunn. Spør bare når valg
 
 ## 2. Skriv målene og prinsippene
 
+Ta med skillene `kontroll`, `empirical-research` og `design-principles` herfra, og kjernen. Prosjektet får sin egen `project-goals`.
+
 - **Mål:** høyst fem, i prioritert rekkefølge, hvert med en grense og en måte å måle det på.
-- **Prinsipper:** bare det som krever skjønn, og som kan avvise en endring på ti sekunder.
+- **Prinsipper:** tilpass dem. Behold bare det som krever skjønn, og som kan avvise en endring på ti sekunder.
 - **Stoppliste:** det agentene alltid spør om.
 
 Vis dem til mennesket før du går videre. Resten av oppsettet bygger på dem.

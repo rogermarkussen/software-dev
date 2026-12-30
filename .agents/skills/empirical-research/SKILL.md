@@ -15,7 +15,7 @@ Svaret skal være noe du har sett, ikke noe du har resonnert deg fram til.
 
 ## Regler
 
-- Faktaspørsmål sendes ikke til Roger. De måles. Det som gjelder mål, smak og prioritering, spør du om.
+- Faktaspørsmål sendes ikke til mennesket. De måles. Det som gjelder mål, smak og prioritering, spør du om.
 - Let etter bevis mot ideen. Ett motbevis veier mer enn mange eksempler som passer.
 - Det du ikke fikk målt, merker du «ikke bekreftet».
 - Forsøket gjøres på en egen gren eller i en midlertidig mappe, og lander aldri selv.

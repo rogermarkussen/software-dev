@@ -22,12 +22,6 @@ description: Målene i prioritert rekkefølge og grensene som avgjør om noe er 
 
 Hjelp underveis er ikke det samme som valg mennesket skal ta. Godkjenninger som følger av autonominivået, teller ikke.
 
-## Grensene i dette repoet
-
-- `main` har 0 røde commiter.
-- `just sjekk` tar under 10 s, og porten på GitHub under 120 s.
-- `verktoy/` er under 900 linjer og utvides ikke mens kjernen skrives.
-
 ## Slik bruker du dem
 
 - Tjener oppgaven ingen av målene, er den nytt omfang. Si det før du bygger.
