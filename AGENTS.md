@@ -18,5 +18,6 @@ Valg som binder andre, står i `docs/beslutninger.md`.
 
 - Kjernen nevner aldri språk, verktøy eller plattform. Det hører hjemme i prosjektet som startes.
 - En endring i kjernen skal komme fra noe som skjedde i et prosjekt, eller fra Roger. Skriv hva.
-- Lag en gren for hver oppgave. Push aldri til `main`, og rør aldri regelsettene, nøklene eller innstillingene på GitHub. Bare Roger endrer dem.
+- Lag en gren for hver oppgave. Når Roger har sagt ja, lander agenten den selv på `main` med fast-forward og sletter grenen.
+- Endre regelsett, nøkler og innstillinger på GitHub bare når Roger har bedt om det. Da gjør agenten hele jobben.
 - Repoet er offentlig: ingen interne navn, adresser, data eller hemmeligheter.
