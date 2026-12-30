@@ -43,13 +43,16 @@ Avgjør hva som viser at en endring virker, før du velger verktøy. Beviset må
 
 Passer ingen, lager du det minste forsøket som ville avslørt en feil.
 
-## 4. Sett opp de tre kommandoene
+## 4. Sett opp prøvesporet, så kommandoene
+
+**Prøvesporet kommer først.** Lag det minste mennesket kan prøve, med egen kopi, egne data og en prøvelogg. Sett opp resten mens mennesket prøver, og ha det klart til det første kortet.
 
 | Kommando | Svarer på | Krav |
 |---|---|---|
+| `prøv` | Hvordan kjennes det? | Viser siste endring i prøvesporet på sekunder, uten sjekker |
 | `sjekk` | Er det velformet? | Sekunder, kjøres etter hver endring |
 | `bevis` | Virker det? | Minutter, kjøres før landing |
-| `land` | Kan det inn? | Eneste vei til `main`, kjører de to andre på det som skal lande |
+| `land` | Kan det inn? | Eneste vei til `main`, kjører `sjekk` og `bevis` på det som skal lande |
 
 Navnene er like i alle prosjekter, innholdet er prosjektets eget. Bruk verktøyene som er vanlige for språket, og det plattformen har innebygd, før du skriver noe selv. Sperren på `main` settes der agentene ikke kan endre den. Går ikke det, sier du det tydelig og setter autonomien deretter.
 
@@ -59,7 +62,7 @@ Velg hvor sporene ligger, la `sjekk`, `bevis` og `land` skrive dit selv, og avgj
 
 ## 6. Skriv instruksen til agentene
 
-`AGENTS.md`, på høyst 60 linjer: formålet, de tre kommandoene, veien fra oppgave til landing, stopplista, autonominivået, hvordan hendelser skrives ned, og hvor ting står. Kan en sjekk si det, skal det ikke stå der.
+`AGENTS.md`, på høyst 60 linjer: formålet, kommandoene, de to sporene og ordene som flytter noe mellom dem, veien fra kort til landing, stopplista, autonominivået, hvordan hendelser skrives ned, og hvor ting står. Kan en sjekk si det, skal det ikke stå der.
 
 ## 7. Prøv at sperrene holder
 
@@ -74,8 +77,8 @@ Plant én feil om gangen på en egen gren, og se at den stoppes:
 
 Slipper én gjennom, retter du sperren og prøver på nytt. Får du ikke prøvd en av dem, skriver du «ikke prøvd» og hvorfor. Rydd bort grenene etterpå.
 
-## 8. Land den første oppgaven
+## 8. Land det første kortet
 
-Ta en liten, ekte oppgave gjennom hele flyten. Rapporter tiden fra start, hva som ble stoppet, hva som måtte rettes for hånd, og hvilket autonominivå prosjektet starter på.
+Ta noe mennesket har valgt i prøvesporet, gjennom hele flyten. Rapporter tiden fra start, hva som ble stoppet, hva som måtte rettes for hånd, og hvilket autonominivå prosjektet starter på.
 
 Måtte kjernen endres for at prosjektet skulle passe, melder du det tilbake til rammeverket. Det gjør du ikke for valg som bare gjelder dette prosjektet.

@@ -17,7 +17,7 @@ Du avgjør om endringen løser oppgaven uten å ødelegge noe. Du har ikke laget
 Bare når du kan vise feilen: et bevis som slår feil, en kommando med galt svar, eller inndata og det som faktisk skjer. Skriv nok til at byggeren kan gjenskape den.
 
 - Gi alle funnene samlet i første runde.
-- I andre runde ser du bare på om de er rettet. Det blir ingen tredje: da avgjør mennesket.
+- I andre runde ser du bare på om de er rettet. Er de ikke det, velger byggeren en annen løsning eller et smalere kort, og du begynner på nytt med den. Avvises den også, avgjør mennesket.
 - Et bevis som slettes, må være dekket av et annet.
 
 Alt annet er merknader i en godkjent dom. Stil og smak stopper ingenting. Kunne en sjekk tatt feilen, skriver du det i sporene, så den ytre loopen finner det.

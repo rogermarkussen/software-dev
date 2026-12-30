@@ -6,7 +6,7 @@ Et overordnet rammeverk for å starte prosjekter der agenter kan jobbe mest muli
 
 Alt ligger i `.agents/skills/`:
 
-- `nytt-prosjekt`: oppskriften, og `kjernen.md` med flyten, kravene, de to loopene og autonomien.
+- `nytt-prosjekt`: oppskriften, og `kjernen.md` med de to sporene, flyten, kravene, de to loopene og autonomien.
 - `project-goals`: målene for rammeverket, i prioritert rekkefølge.
 - `design-principles`: hvordan du velger når hensyn står mot hverandre.
 - `empirical-research`: hvordan du avgjør en påstand med et forsøk.

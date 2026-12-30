@@ -2,19 +2,45 @@
 
 Lik for alle prosjekter. Her står det ingenting om språk, verktøy eller plattform.
 
-## Flyten
+## De to sporene
+
+Mennesket finner ut hva det vil ha i prøvesporet. Agentene bygger det ordentlig i produktsporet. Begge går samtidig, og ingen av dem venter på den andre.
+
+| | Prøvesporet | Produktsporet |
+|---|---|---|
+| Formål | Se og kjenne på en idé | Noe som tåler bruk |
+| Tempo | En endring om gangen, så raskt som mulig | Så raskt som sperrene tillater |
+| Krav | Det starter, og det går an å prøve | Hele flyten under |
+| Tester og kontroll | Ingen | Alltid |
+| Hvor | Egen kopi med egne data, aldri på `main` | Egen gren per kort, lander på `main` |
+
+**I prøvesporet** gjør agenten det mennesket ber om, viser det og venter på neste ønske. Den spør ikke om lov og foreslår ikke tester. Stopplista gjelder også her. Hver endring lagres som en egen versjon, så det går an å gå tilbake, og får én linje i prøveloggen: ønsket, hva som ble gjort, hva mennesket sa, og hva som ble bestemt. Det som ble forkastet, står der også, med grunnen.
+
+**«Vi går for dette»**, «lag kort» eller «putt det i appen» starter overgangen. Agenten gjør resten uten flere spørsmål:
+
+1. Les prøveloggen, og del det som er bestemt, i små kort. Bare det mennesket har sagt ja til, blir med.
+2. Hvert kort sier hva som skal være sant, hva som ble valgt og forkastet, hvilken versjon av prøven som er fasit, hva som beviser det, og hvilke kort det venter på.
+3. Kort som ikke er avhengige av hverandre eller endrer det samme, bygges samtidig. Resten tas i tur og orden.
+4. Bygg det på nytt i produktet. Prøven er fasit for hvordan det ser ut og oppfører seg, ikke for koden.
+5. Når kortene har landet, får mennesket den nye versjonen, og prøvesporet oppdateres fra `main`. Det som fortsatt prøves ut, beholdes.
+
+Mennesket kan fortsette i prøvesporet hele tiden.
+
+## Flyten i produktsporet
 
 | Steg | Inn | Ut |
 |---|---|---|
 | Mål | Det mennesket vil | Prioriterte mål med grenser |
-| Oppgave | Et mål som ikke er nådd | Én endring, og hva som viser at den er ferdig |
-| Bygg | Oppgaven | En endring på en egen gren |
+| Kort | Det som er valgt i prøvesporet, eller et mål som ikke er nådd | Én endring, og hva som viser at den er ferdig |
+| Bygg | Kortet | En endring på en egen gren |
 | Bevis | Endringen | Et resultat som ville vært annerledes uten den |
-| Kontroll | Oppgaven, endringen og beviset | Godkjent, eller avvist med en feil som kan gjenskapes |
+| Kontroll | Kortet, endringen og beviset | Godkjent, eller avvist med en feil som kan gjenskapes |
 | Landing | Det som er godkjent | Nøyaktig det som ble prøvd, på `main` |
 | Spor | Alt som gikk tregt eller galt underveis | Hendelser den ytre loopen kan lære av |
 
 ## Kravene
+
+De gjelder produktsporet.
 
 1. **Den som bygger, godkjenner ikke.** Kontrolløren får oppgaven og endringen, ikke byggerens forklaring, og er helst en annen modell.
 2. **Det som lander, er det som ble prøvd.** Endres det etterpå, prøves det på nytt.
@@ -35,11 +61,11 @@ En agent som jobber alene, gjentar dette:
 **Den stopper oppgaven og spør når:**
 
 - den treffer stopplista, eller noe som ikke kan gjøres om
-- samme oppgave er avvist to ganger
+- samme oppgave er avvist to ganger, og en annen løsning eller et smalere kort også er avvist
 - taket på tid eller kostnad er nådd
 - målene er i strid med hverandre
 
-Spørsmålet skal ha et forslag og det som trengs for å svare. Mens den venter, tar den neste oppgave. Den stopper helt når `main` er rød eller en sperre ikke virker.
+Spørsmålet skal ha et forslag og det som trengs for å svare. Mens den venter, tar den neste oppgave. Spørsmål samles, så mennesket slipper å svare på ett og ett. Den stopper helt når `main` er rød eller en sperre ikke virker.
 
 ## Den ytre loopen: forbedrer måten vi jobber på
 
@@ -53,7 +79,8 @@ Den går så lenge prosjektet lever. Den indre loopen endrer produktet, den ytre
 | Kandidaten ble avvist | Kunne en sjekk sagt det før? |
 | Noe måtte gjøres på nytt | Hva manglet agenten da den begynte? |
 | Feil verktøy eller omvei | Hvorfor var det riktige vanskeligere å finne? |
-| Et menneske måtte hjelpe | Hva må til for at agenten klarer det selv neste gang? |
+| Et menneske måtte hjelpe eller si ja underveis | Hva må til for at agenten klarer det selv neste gang? |
+| Produktet ble annerledes enn prøven | Hva manglet på kortet? |
 | En sperre stoppet noe riktig | Er sperren for streng eller upresis? |
 
 **Runden går etter hver tiende oppgave, og straks når en alvorlig feil har landet.** Noe annet enn agentens hukommelse starter den. En agent som ikke bygde oppgavene, gjør dette:
@@ -75,8 +102,8 @@ Den går så lenge prosjektet lever. Den indre loopen endrer produktet, den ytre
 
 | Nivå | Mennesket godkjenner | Går videre når |
 |---|---|---|
-| 1 | Hver landing | Sperrene er prøvd, og 10 landinger på rad er godkjent uten endring |
-| 2 | Det kritiske og det på stopplista | 20 landinger på rad uten en feil som måtte rettes etterpå |
+| 1 | Hva som går fra prøvesporet til produktet | 20 landinger på rad uten en feil som måtte rettes etterpå |
+| 2 | Kort som er kritiske eller endrer retningen. Resten lager agenten selv | 20 nye landinger på rad uten en slik feil |
 | 3 | Mål og det som ikke kan gjøres om | Øverste nivå |
 
-Et prosjekt starter på nivå 1. Mennesket hever nivået, aldri agenten. En alvorlig feil som har landet, senker det ett nivå til feilen er blitt en sjekk.
+Et kort er godkjent når mennesket har sagt ja til det. Landingen spør aldri på nytt. Et prosjekt starter på nivå 1. Mennesket hever nivået, aldri agenten. En alvorlig feil som har landet, senker det ett nivå til feilen er blitt en sjekk.
